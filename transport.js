@@ -16,6 +16,8 @@
     }
     return r.res;
   }
+  // Prévient les invités que la salle est fermée.
+  window.closeRoom = () => Object.values(conns).forEach(c => c.open && c.send({ t: 'ev', data: '{"gone":true}' }));
   async function loadEngine() {
     if (engine) return;
     const frame = document.createElement('iframe');
@@ -101,3 +103,24 @@
   };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 })();
+
+// Sortie complète : l’organisateur efface la partie, un invité quitte la sienne.
+if (document.querySelector) {
+  const button = document.createElement('button');
+  button.className = 'btn btn-danger';
+  button.style.cssText = 'display:none;flex:none;margin:12px 18px 24px';
+  document.querySelector('.screen').append(button);
+  const isHost = () => localStorage.getItem('sg-host') && localStorage.getItem('sg-host') === localStorage.getItem('imp');
+  setInterval(() => {
+    button.style.display = localStorage.getItem('imp') || localStorage.getItem('sg-host') ? 'block' : 'none';
+    button.textContent = isHost() ? '🗑️ Réinitialiser complètement' : '🚪 Quitter la partie';
+  }, 500);
+  button.onclick = () => {
+    const host = isHost() || !localStorage.getItem('imp');
+    if (!confirm(host ? 'Effacer la partie, les joueurs et le classement ?' : 'Quitter la partie ?')) return;
+    window.closeRoom?.();
+    ['imp', 'sg-code', ...(host ? ['sg-host', 'sg-save'] : [])].forEach(k => localStorage.removeItem(k));
+    token = null; // évite l’alerte « quitter la page »
+    setTimeout(() => location.replace(location.pathname), 400);
+  };
+}
