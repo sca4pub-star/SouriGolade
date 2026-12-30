@@ -1,0 +1,103 @@
+// Remplace le serveur : le téléphone organisateur exécute le moteur, les autres s’y relient en pair à pair.
+(() => {
+  const PREFIX = 'sourigolade-jeu-', LOCAL = 'local', nativeFetch = window.fetch.bind(window);
+  const base = location.origin + location.pathname;
+  const conns = {}, seen = {}, waiting = {};
+  let engine, peer, link, source, reqId = 0;
+  const store = (k, v) => v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v);
+  const note = m => window.toast && toast(m);
+  window.qrSrc = code => { const q = qrcode(0, 'M'); q.addData(base + '#' + code); q.make(); return q.createDataURL(5, 8); };
+
+  function deliver(r) {
+    if (r.save) try { store('sg-save', r.save); } catch { note('Sauvegarde impossible'); }
+    for (const [cid, data] of r.out) {
+      if (cid === LOCAL) setTimeout(() => source?.onmessage?.({ data }));
+      else if (conns[cid]?.open) conns[cid].send({ t: 'ev', data });
+    }
+    return r.res;
+  }
+  async function loadEngine() {
+    if (engine) return;
+    const frame = document.createElement('iframe');
+    frame.hidden = true; frame.src = 'engine.html';
+    await new Promise(ok => { frame.onload = ok; document.body.append(frame); });
+    const words = await (await nativeFetch('word-pairs.json')).json();
+    engine = frame.contentWindow;
+    engine.init(words, JSON.parse(store('sg-save') || 'null'), base);
+    setInterval(() => {
+      deliver(engine.tick(base));
+      for (const id in seen) if (Date.now() - seen[id] > 15000) conns[id].close(), gone(id);
+    }, 500);
+    navigator.wakeLock?.request('screen').catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); });
+  }
+  function gone(id) { if (conns[id]) { delete conns[id]; delete seen[id]; deliver(engine.drop(id)); } }
+  function serve(code, tries = 0) {
+    peer?.destroy();
+    peer = new Peer(PREFIX + code);
+    peer.on('connection', c => {
+      c.on('data', m => {
+        conns[c.peer] = c; seen[c.peer] = Date.now();
+        if (m.t === 'api') c.send({ t: 'res', id: m.id, res: deliver(engine.api(m.body, m.token, c.peer, false)) });
+        if (m.t === 'sub') deliver(engine.connect(c.peer, m.token));
+      });
+      c.on('close', () => gone(c.peer));
+    });
+    peer.on('disconnected', () => peer.destroyed || peer.reconnect());
+    peer.on('error', e => { if (e.type === 'unavailable-id' && tries < 10) setTimeout(() => serve(code, tries + 1), 3000); else note('Connexion : ' + e.type); });
+  }
+  // Côté invité : une liaison vers l’organisateur.
+  let opening;
+  function dial(code) {
+    if (link?.open && link.code === code) return Promise.resolve(link);
+    return opening ||= new Promise((ok, ko) => {
+      peer?.destroy();
+      peer = new Peer();
+      const fail = () => { clearTimeout(timer); ko(new Error('injoignable')); };
+      const timer = setTimeout(fail, 12000);
+      peer.on('error', fail);
+      peer.on('open', () => {
+        const c = peer.connect(PREFIX + code, { reliable: true });
+        c.on('open', () => { clearTimeout(timer); link = c; link.code = code; ok(c); });
+        c.on('data', m => {
+          if (m.t === 'ev') source?.onmessage?.({ data: m.data });
+          else { waiting[m.id]?.(m.res); delete waiting[m.id]; }
+        });
+        c.on('close', () => { link = null; source?.retry(); });
+      });
+    }).finally(() => opening = null);
+  }
+  setInterval(() => link?.open && link.send({ t: 'ping' }), 4000);
+
+  async function call(body, token) {
+    if (body.type === 'create') {
+      await loadEngine();
+      const res = deliver(engine.api(body, token, LOCAL, true));
+      if (res.token) { store('sg-host', res.token); store('sg-code', res.code); serve(res.code); }
+      return res;
+    }
+    if (engine && token === store('sg-host') && body.type !== 'join') return deliver(engine.api(body, token, LOCAL, true));
+    const c = await dial(body.type === 'join' ? body.code : store('sg-code'));
+    const res = await new Promise((ok, ko) => { const id = ++reqId; waiting[id] = ok; c.send({ t: 'api', id, body, token }); setTimeout(() => ko(new Error('délai')), 10000); });
+    if (body.type === 'join' && res.token) store('sg-code', body.code);
+    return res;
+  }
+  window.fetch = async (url, opts) => {
+    if (url !== '/api') return nativeFetch(url, opts);
+    const res = await call(JSON.parse(opts.body), opts.headers['X-Token']);
+    return { json: async () => res };
+  };
+  window.EventSource = class {
+    constructor(url) { this.token = url.split('token=')[1]; source = this; this.open(); }
+    async open() {
+      if (source !== this) return;
+      try {
+        if (this.token === store('sg-host')) { await loadEngine(); serve(store('sg-code')); deliver(engine.connect(LOCAL, this.token)); }
+        else (await dial(store('sg-code'))).send({ t: 'sub', token: this.token });
+      } catch { this.retry(); }
+    }
+    retry() { if (source !== this) return; this.onerror?.(); setTimeout(() => this.open(), 3000); }
+    close() { if (source === this) source = null; }
+  };
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+})();

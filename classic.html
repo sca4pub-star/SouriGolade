@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>L'Imposteur 🕵️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #07071a;
+      --glass: rgba(255,255,255,0.06);
+      --glass-hover: rgba(255,255,255,0.11);
+      --border: rgba(255,255,255,0.1);
+      --border-hi: rgba(255,255,255,0.22);
+      --txt: #eeeeff;
+      --txt2: rgba(220,220,255,0.55);
+      --v1: #7c3aed;
+      --v2: #4f46e5;
+      --cyan: #06b6d4;
+      --green: #10b981;
+      --red: #ef4444;
+      --gold: #f59e0b;
+      --pink: #ec4899;
+      --r: 18px;
+      --rs: 12px;
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: var(--bg);
+      color: var(--txt);
+      overflow: hidden;
+      height: 100%;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      background-image:
+        radial-gradient(ellipse at 15% 15%, rgba(124,58,237,0.28) 0%, transparent 45%),
+        radial-gradient(ellipse at 85% 85%, rgba(6,182,212,0.22) 0%, transparent 45%),
+        radial-gradient(ellipse at 50% 0%, rgba(236,72,153,0.12) 0%, transparent 40%);
+    }
+
+    #app {
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ── SCREEN SYSTEM ── */
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(32px) scale(0.98);
+      transition: opacity 0.38s cubic-bezier(0.4,0,0.2,1),
+                  transform 0.38s cubic-bezier(0.34,1.4,0.64,1);
+      /* Each screen handles its own scrolling */
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+    .screen::-webkit-scrollbar { display: none; }
+
+    .screen.active {
+      opacity: 1;
+      pointer-events: all;
+      transform: translateY(0) scale(1);
+    }
+    .screen.leaving {
+      opacity: 0;
+      transform: translateY(-24px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    /* ── SCREEN INNER WRAPPER (for padding + min-height) ── */
+    .screen-inner {
+      display: flex;
+      flex-direction: column;
+      padding: 0 18px 20px;
+      min-height: 100%;
+    }
+
+    /* ── GLASS CARD ── */
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 18px;
+      width: 100%;
+      flex-shrink: 0;
+    }
+    .card-hi {
+      border-color: var(--border-hi);
+      background: rgba(255,255,255,0.09);
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0 10px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: linear-gradient(180deg, rgba(7,7,26,0.95) 80%, transparent 100%);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .topbar-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--txt2);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .badge {
+      background: rgba(124,58,237,0.22);
+      border: 1px solid rgba(124,58,237,0.45);
+      color: #c4b5fd;
+      padding: 5px 13px;
+      border-radius: 99px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+
+    /* ── LOGO ── */
+    .logo-wrap {
+      text-align: center;
+      padding: 18px 0 12px;
+      flex-shrink: 0;
+    }
+    .logo-icon {
+      font-size: 58px;
+      display: block;
+      filter: drop-shadow(0 0 22px rgba(124,58,237,0.9));
+      animation: floatLogo 3s ease-in-out infinite;
+    }
+    @keyframes floatLogo {
+      0%,100% { transform: translateY(0) rotate(-4deg); }
+      50%      { transform: translateY(-7px) rotate(4deg); }
+    }
+    .logo-title {
+      font-size: clamp(2rem, 9vw, 2.8rem);
+      font-weight: 900;
+      background: linear-gradient(135deg, #c4b5fd 0%, #67e8f9 50%, #f9a8d4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -1.5px;
+      line-height: 1.05;
+    }
+    .logo-sub {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--txt2);
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      margin-top: 5px;
+    }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%;
+      padding: 15px 20px;
+      border: none; border-radius: var(--rs);
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.97rem; font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(0.34,1.56,0.64,1),
+                  box-shadow 0.18s ease, opacity 0.15s;
+      position: relative; overflow: hidden;
+      min-height: 50px;
+      letter-spacing: 0.2px;
+      flex-shrink: 0;
+    }
+    .btn:active { transform: scale(0.96) !important; opacity: 0.92; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--v1), var(--v2));
+      color: #fff;
+      box-shadow: 0 4px 22px rgba(124,58,237,0.55),
+                  inset 0 1px 0 rgba(255,255,255,0.18);
+    }
+    .btn-primary:hover { box-shadow: 0 7px 30px rgba(124,58,237,0.75), inset 0 1px 0 rgba(255,255,255,0.18); transform: translateY(-1px); }
+
+    .btn-secondary {
+      background: var(--glass);
+      color: var(--txt);
+      border: 1px solid var(--border-hi);
+      backdrop-filter: blur(10px);
+    }
+    .btn-secondary:hover { background: var(--glass-hover); }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #b91c1c, #ef4444);
+      color: #fff;
+      box-shadow: 0 4px 22px rgba(239,68,68,0.45);
+    }
+    .btn-danger:hover { box-shadow: 0 7px 30px rgba(239,68,68,0.65); transform: translateY(-1px); }
+
+    .btn-success {
+      background: linear-gradient(135deg, #047857, #10b981);
+      color: #fff;
+      box-shadow: 0 4px 22px rgba(16,185,129,0.45);
+    }
+    .btn-success:hover { box-shadow: 0 7px 30px rgba(16,185,129,0.65); transform: translateY(-1px); }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #b45309, #f59e0b);
+      color: #fff;
+      box-shadow: 0 4px 22px rgba(245,158,11,0.45);
+    }
+    .btn-gold:hover { box-shadow: 0 7px 30px rgba(245,158,11,0.65); transform: translateY(-1px); }
+
+    .btn-sm { padding: 9px 14px; font-size: 0.82rem; min-height: 38px; border-radius: 10px; }
+    .btn-icon { width: 38px; min-height: 38px; padding: 0; border-radius: 50%; flex-shrink: 0; }
+
+    /* ── PLAYER INPUT ROW ── */
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 10px;
+      animation: slideIn 0.28s cubic-bezier(0.34,1.4,0.64,1) both;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-14px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .avi-btn {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      border: 2px solid var(--border-hi);
+      background: var(--glass);
+      font-size: 22px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.18s cubic-bezier(0.34,1.56,0.64,1), border-color 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .avi-btn:active { transform: scale(0.85) rotate(-15deg); }
+    .avi-btn:hover  { border-color: var(--v1); transform: scale(1.1); }
+
+    .player-input {
+      flex: 1;
+  min-width: 0;   
+      background: rgba(255,255,255,0.06);
+      border: 1.5px solid var(--border);
+      border-radius: var(--rs);
+      color: var(--txt);
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.95rem; font-weight: 500;
+      padding: 11px 15px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+    .player-input::placeholder { color: var(--txt2); font-weight: 400; }
+    .player-input:focus {
+      border-color: var(--v1);
+      background: rgba(124,58,237,0.1);
+      box-shadow: 0 0 0 3px rgba(124,58,237,0.18);
+    }
+
+    .btn-remove {
+      background: rgba(239,68,68,0.14);
+      border: 1px solid rgba(239,68,68,0.28);
+      color: #ef4444;
+      font-size: 1rem;
+    }
+    .btn-remove:hover { background: rgba(239,68,68,0.28); }
+
+    .section-label {
+      font-size: 0.68rem; font-weight: 700;
+      letter-spacing: 2px; text-transform: uppercase;
+      color: var(--txt2); margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    /* ── STEP DOTS ── */
+    .steps {
+      display: flex; gap: 5px; justify-content: center;
+      margin-bottom: 12px; flex-shrink: 0;
+    }
+    .step-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--border); transition: all 0.3s;
+    }
+    .step-dot.done   { background: rgba(124,58,237,0.45); }
+    .step-dot.active { background: var(--v1); width: 22px; border-radius: 3px; }
+
+    /* ── AVATAR SIZES ── */
+    .big-avi {
+      width: 70px; height: 70px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 4px rgba(255,255,255,0.1);
+    }
+    .sm-avi {
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; flex-shrink: 0;
+    }
+
+    /* ── COLOR PALETTE ── */
+    .c0  { background: linear-gradient(135deg,#7c3aed,#a855f7); }
+    .c1  { background: linear-gradient(135deg,#2563eb,#06b6d4); }
+    .c2  { background: linear-gradient(135deg,#dc2626,#f97316); }
+    .c3  { background: linear-gradient(135deg,#059669,#10b981); }
+    .c4  { background: linear-gradient(135deg,#d97706,#fbbf24); }
+    .c5  { background: linear-gradient(135deg,#db2777,#ec4899); }
+    .c6  { background: linear-gradient(135deg,#0891b2,#3b82f6); }
+    .c7  { background: linear-gradient(135deg,#16a34a,#84cc16); }
+    .c8  { background: linear-gradient(135deg,#9333ea,#f472b6); }
+    .c9  { background: linear-gradient(135deg,#b45309,#f59e0b); }
+    .c10 { background: linear-gradient(135deg,#0e7490,#06b6d4); }
+    .c11 { background: linear-gradient(135deg,#be185d,#fb7185); }
+
+    /* ── WORD REVEAL ── */
+    .word-cover {
+      width: 100%;
+      padding: 28px 20px;
+      border: 1.5px dashed rgba(124,58,237,0.45);
+      border-radius: var(--r);
+      text-align: center;
+      background: linear-gradient(135deg,rgba(124,58,237,0.1),rgba(79,70,229,0.07));
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .word-cover:hover {
+      border-color: rgba(124,58,237,0.7);
+      background: linear-gradient(135deg,rgba(124,58,237,0.18),rgba(79,70,229,0.13));
+    }
+    .word-cover .lock  { font-size: 42px; margin-bottom: 8px; }
+    .word-cover .hint  { font-size: 0.82rem; font-weight: 600; color: var(--txt2); }
+
+    .word-shown {
+      width: 100%;
+      border-radius: var(--r);
+      padding: 22px 20px;
+      text-align: center;
+      position: relative; overflow: hidden;
+    }
+    .word-shown.role-ok   { background: linear-gradient(135deg,rgba(16,185,129,0.2),rgba(6,182,212,0.1)); border: 1px solid rgba(16,185,129,0.38); }
+    .word-shown.role-bad  { background: linear-gradient(135deg,rgba(16,185,129,0.2),rgba(6,182,212,0.1)); border: 1px solid rgba(16,185,129,0.38); }
+    .word-label { font-size: 0.65rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.55); margin-bottom: 8px; }
+    .word-text  { font-size: clamp(2rem,10vw,3rem); font-weight: 900; letter-spacing: -1px; line-height: 1; color: #fff; text-shadow: 0 2px 20px rgba(255,255,255,0.3); }
+    .role-pill  { display: inline-flex; align-items: center; gap: 5px; padding: 5px 14px; border-radius: 99px; font-size: 0.75rem; font-weight: 700; margin-top: 12px; }
+
+    /* ── VOTE BUTTONS ── */
+    .vote-btn {
+      display: flex; align-items: center; gap: 13px;
+      width: 100%; padding: 13px 16px;
+      background: var(--glass);
+      border: 1.5px solid var(--border);
+      border-radius: var(--rs);
+      color: var(--txt);
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.97rem; font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(0.34,1.56,0.64,1), border-color 0.2s, background 0.2s;
+      margin-bottom: 9px;
+      position: relative; overflow: hidden;
+    }
+    .vote-btn:hover { border-color: var(--v1); background: var(--glass-hover); transform: translateX(4px); }
+    .vote-btn:active { transform: scale(0.97); }
+    .vote-btn .vname { flex: 1; text-align: left; }
+    .vote-arrow { color: var(--txt2); font-size: 0.8rem; }
+
+    /* ── SCORE LIST ── */
+    .score-row {
+      display: flex; align-items: center; gap: 11px;
+      padding: 12px 15px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--rs);
+      margin-bottom: 8px;
+      animation: fadeUp 0.35s ease both;
+      flex-shrink: 0;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .score-row.r1 { border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.07); }
+    .score-row.r2 { border-color: rgba(156,163,175,0.4); background: rgba(156,163,175,0.05); }
+    .score-row.r3 { border-color: rgba(180,83,9,0.35); background: rgba(180,83,9,0.05); }
+    .rank-lbl { font-size: 1.2rem; width: 28px; text-align: center; flex-shrink: 0; }
+    .score-name { flex: 1; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .score-pts {
+      font-size: 1.2rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--v1), var(--cyan));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .delta {
+      font-size: 0.72rem; font-weight: 700;
+      padding: 2px 7px; border-radius: 99px;
+    }
+    .dpos { background: rgba(16,185,129,0.22); color: #34d399; }
+    .dneg { background: rgba(239,68,68,0.18); color: #f87171; }
+    .dzero { background: rgba(255,255,255,0.09); color: var(--txt2); }
+    .impostor-tag {
+      font-size: 0.6rem; padding: 2px 7px; border-radius: 99px;
+      background: rgba(239,68,68,0.2); color: #f87171; font-weight: 700;
+    }
+
+    /* ── RESULT BANNER ── */
+    .result-banner {
+      width: 100%; border-radius: var(--r);
+      padding: 22px 20px; text-align: center;
+      position: relative; overflow: hidden;
+      flex-shrink: 0;
+    }
+    .result-banner.win  { background: linear-gradient(135deg,rgba(16,185,129,0.22),rgba(6,182,212,0.12)); border: 1px solid rgba(16,185,129,0.4); }
+    .result-banner.lose { background: linear-gradient(135deg,rgba(239,68,68,0.22),rgba(245,158,11,0.12)); border: 1px solid rgba(239,68,68,0.4); }
+    .res-title { font-size: clamp(1rem,4.5vw,1.35rem); font-weight: 800; color: #fff; margin-bottom: 6px; }
+    .res-sub { font-size: 0.82rem; color: rgba(255,255,255,0.72); line-height: 1.65; }
+    .res-pts-note { margin-top: 12px; padding: 9px 14px; border-radius: 10px; font-size: 0.82rem; font-weight: 600; }
+
+    .word-pair-row { display: flex; gap: 10px; width: 100%; flex-shrink: 0; }
+    .wpbox { flex: 1; border-radius: var(--rs); padding: 13px 10px; text-align: center; }
+    .wpbox-a { background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.32); }
+    .wpbox-b { background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.32); }
+    .wpbox-lbl { font-size: 0.6rem; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 700; opacity: 0.7; margin-bottom: 4px; }
+    .wpbox-word { font-size: 1.08rem; font-weight: 800; }
+
+    /* ── MODAL ── */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.72);
+      backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 200; padding: 24px;
+      animation: fadeIn 0.22s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal-box {
+      background: linear-gradient(145deg, rgba(22,15,55,0.98), rgba(10,8,30,0.98));
+      border: 1px solid var(--border-hi);
+      border-radius: var(--r);
+      padding: 28px 22px;
+      width: 100%; max-width: 340px;
+      text-align: center;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.65), 0 0 40px rgba(124,58,237,0.25);
+      animation: modalPop 0.38s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.82) translateY(24px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-ico { font-size: 44px; margin-bottom: 10px; }
+    .modal-ttl { font-size: 1.2rem; font-weight: 800; margin-bottom: 7px; }
+    .modal-txt { font-size: 0.86rem; color: var(--txt2); margin-bottom: 20px; line-height: 1.65; }
+    .modal-btns { display: flex; gap: 9px; }
+    .modal-btns .btn { flex: 1; }
+    .hi-name { color: #f472b6; font-weight: 800; }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed; top: 18px; left: 50%;
+      transform: translateX(-50%) translateY(-90px);
+      background: rgba(20,10,50,0.96);
+      border: 1px solid rgba(239,68,68,0.4);
+      color: #f87171;
+      padding: 11px 20px; border-radius: 99px;
+      font-size: 0.83rem; font-weight: 600;
+      z-index: 999;
+      transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      max-width: calc(100vw - 40px); text-align: center;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ── DEBATE ICON ── */
+    .debate-ico {
+      font-size: 64px; display: block; text-align: center;
+      filter: drop-shadow(0 0 22px rgba(124,58,237,0.6));
+      animation: pulse 2s ease-in-out infinite;
+      flex-shrink: 0; margin: 8px 0;
+    }
+    @keyframes pulse {
+      0%,100% { transform: scale(1); }
+      50%      { transform: scale(1.07); }
+    }
+
+    /* ── CONFETTI CANVAS ── */
+    #canvas-confetti {
+      position: fixed; inset: 0; pointer-events: none;
+      z-index: 150; width: 100%; height: 100%;
+    }
+
+    /* ── SPECTACULAR REVEAL ── */
+    .reveal-spectacular {
+      position: fixed; inset: 0; z-index: 160;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 24px;
+      background: radial-gradient(ellipse at center, rgba(124,58,237,0.6) 0%, rgba(7,7,26,0.97) 70%);
+      animation: revealBG 0.5s ease both;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .reveal-spectacular::-webkit-scrollbar { display: none; }
+    @keyframes revealBG { from { opacity: 0; } to { opacity: 1; } }
+
+    .reveal-face {
+      font-size: 90px;
+      animation: revealFace 0.7s cubic-bezier(0.34,1.56,0.64,1) both;
+      filter: drop-shadow(0 0 30px rgba(239,68,68,0.8));
+    }
+    @keyframes revealFace {
+      from { opacity: 0; transform: scale(0.3) rotate(-20deg); }
+      to   { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+
+    .reveal-ring {
+      position: absolute;
+      width: 160px; height: 160px;
+      border-radius: 50%;
+      border: 3px solid rgba(239,68,68,0.6);
+      animation: ringPulse 1.2s ease-out infinite;
+    }
+    .reveal-ring:nth-child(2) { animation-delay: 0.4s; }
+    .reveal-ring:nth-child(3) { animation-delay: 0.8s; }
+    @keyframes ringPulse {
+      from { transform: scale(0.5); opacity: 1; }
+      to   { transform: scale(2.8); opacity: 0; }
+    }
+
+    .reveal-headline {
+      font-size: clamp(1.6rem, 7vw, 2.4rem);
+      font-weight: 900;
+      text-align: center;
+      background: linear-gradient(135deg, #fde68a, #fbbf24, #f59e0b);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      animation: slideUp 0.6s cubic-bezier(0.34,1.4,0.64,1) 0.2s both;
+      margin-top: 16px; line-height: 1.1;
+    }
+    .reveal-impostor-name {
+      font-size: clamp(1.3rem, 6vw, 2rem);
+      font-weight: 900;
+      color: #fff;
+      animation: slideUp 0.6s cubic-bezier(0.34,1.4,0.64,1) 0.35s both;
+      margin: 6px 0;
+      text-shadow: 0 0 30px rgba(239,68,68,0.8);
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .reveal-subtitle {
+      font-size: 0.88rem; color: rgba(255,255,255,0.7);
+      text-align: center; line-height: 1.6;
+      animation: slideUp 0.6s cubic-bezier(0.34,1.4,0.64,1) 0.5s both;
+      max-width: 300px;
+    }
+    .reveal-words-mini {
+      display: flex; gap: 10px;
+      animation: slideUp 0.6s cubic-bezier(0.34,1.4,0.64,1) 0.65s both;
+      margin-top: 14px;
+    }
+    .rwm {
+      padding: 10px 18px; border-radius: var(--rs); text-align: center;
+      font-size: 0.82rem; font-weight: 700;
+    }
+    .rwm-a { background: rgba(16,185,129,0.25); border: 1px solid rgba(16,185,129,0.45); color: #6ee7b7; }
+    .rwm-b { background: rgba(239,68,68,0.25); border: 1px solid rgba(239,68,68,0.45); color: #fca5a5; }
+    .reveal-btn {
+      margin-top: 22px;
+      animation: slideUp 0.6s cubic-bezier(0.34,1.4,0.64,1) 0.8s both;
+      width: 100%; max-width: 300px;
+    }
+
+    .star-sprinkle {
+      position: fixed; pointer-events: none; z-index: 155;
+      font-size: 1.4rem;
+      animation: starFly 1.8s ease-out both;
+    }
+    @keyframes starFly {
+      from { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+      to   { opacity: 0; transform: translateY(-120px) scale(0.3) rotate(360deg); }
+    }
+
+    /* ── SURVIVE SCREEN ── */
+    .survive-screen {
+      position: fixed; inset: 0; z-index: 160;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 24px;
+      background: radial-gradient(ellipse at center, rgba(180,83,9,0.5) 0%, rgba(7,7,26,0.97) 65%);
+      animation: revealBG 0.5s ease both;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .survive-screen::-webkit-scrollbar { display: none; }
+    .survive-face {
+      font-size: 90px;
+      animation: revealFace 0.7s cubic-bezier(0.34,1.56,0.64,1) both;
+      filter: drop-shadow(0 0 30px rgba(245,158,11,0.8));
+    }
+    .survive-headline {
+      font-size: clamp(1.5rem, 7vw, 2.2rem);
+      font-weight: 900; text-align: center;
+      background: linear-gradient(135deg, #fca5a5, #ef4444, #dc2626);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      animation: slideUp 0.6s cubic-bezier(0.34,1.4,0.64,1) 0.2s both;
+      margin-top: 14px; line-height: 1.1;
+    }
+
+    /* ── DIVIDER + MISC ── */
+    .divider { width: 100%; height: 1px; background: var(--border); margin: 12px 0; flex-shrink: 0; }
+    .mt8  { margin-top: 8px; }
+    .mt12 { margin-top: 12px; }
+    .mb8  { margin-bottom: 8px; }
+    .mb12 { margin-bottom: 12px; }
+
+    .rules-hint {
+      text-align: center; color: var(--txt2);
+      font-size: 0.73rem; line-height: 1.85;
+      padding: 10px 0 16px;
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 480px) {
+      #app { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+    }
+  </style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="canvas-confetti"></canvas>
+<div id="toast" class="toast"></div>
+
+<div id="app">
+
+  <!-- ══════════════════════════════════════
+       SCREEN 1 — CONFIGURATION
+  ══════════════════════════════════════ -->
+  <div id="scr-config" class="screen active">
+    <div class="screen-inner">
+      <div class="logo-wrap">
+        <span class="logo-icon">🕵️</span>
+        <div class="logo-title">L'Imposteur</div>
+        <div class="logo-sub">Jeu de déduction en groupe</div>
+      </div>
+
+      <div class="card">
+        <div class="section-label">👥 Joueurs (min. 3 — max. 12)</div>
+        <div id="players-list"></div>
+        <button class="btn btn-secondary btn-sm mt8" id="btn-add-player">＋ Ajouter un joueur</button>
+      </div>
+
+      <div style="flex:1; min-height: 16px;"></div>
+
+      <button class="btn btn-primary mb8" id="btn-start" style="font-size:1rem;">🎮 Commencer la partie</button>
+
+      <div class="rules-hint">
+        Un joueur reçoit un mot <em>différent</em> en secret.<br>
+        Débattez, démasquez l'imposteur, gagnez des points !
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 2 — DISTRIBUTION DES RÔLES
+  ══════════════════════════════════════ -->
+  <div id="scr-roles" class="screen">
+    <div class="screen-inner">
+      <div class="topbar">
+        <div class="topbar-title">Distribution des rôles</div>
+        <div class="badge" id="roles-badge">Manche 1</div>
+      </div>
+
+      <div class="steps" id="step-dots"></div>
+
+      <div class="card card-hi" style="text-align:center;">
+        <div style="font-size:0.65rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--txt2);margin-bottom:10px;">C'est au tour de</div>
+        <div id="cur-avi" class="big-avi" style="margin:0 auto 10px; font-size:5rem;"></div>
+        <div id="cur-name" style="font-size:1.5rem;font-weight:800;margin-bottom:2px;"></div>
+        <div style="font-size:0.75rem;color:var(--txt2);">Assure-toi que personne ne voit ton écran</div>
+      </div>
+
+      <div id="word-area" class="mt12"></div>
+
+      <div style="flex:1; min-height:16px;"></div>
+
+      <button class="btn btn-primary mb12" id="btn-word-action">🔍 Voir mon mot secret</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 3 — DÉBAT & VOTE
+  ══════════════════════════════════════ -->
+  <div id="scr-vote" class="screen">
+    <div class="screen-inner">
+      <div class="topbar">
+        <div class="topbar-title">Débat &amp; Vote</div>
+        <div class="badge" id="vote-badge">Manche 1</div>
+      </div>
+
+      <span class="debate-ico">🗣️</span>
+
+      <div class="card" style="margin-bottom:12px;text-align:center;">
+        <div style="font-size:1rem;font-weight:800;margin-bottom:5px;">Temps de débattre !</div>
+        <div style="font-size:0.8rem;color:var(--txt2);line-height:1.7;">
+          Chaque joueur décrit son mot <strong>sans le dire</strong>.<br>
+          Puis votez pour éliminer l'imposteur.
+        </div>
+      </div>
+
+      <div class="section-label">🎯 Sélectionnez le suspect</div>
+
+      <div id="vote-list"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 4 — RÉSULTATS (full page + scroll)
+  ══════════════════════════════════════ -->
+  <div id="scr-result" class="screen">
+    <div class="screen-inner">
+      <div class="topbar">
+        <div class="topbar-title">Résultats</div>
+        <div class="badge" id="result-badge">Manche 1</div>
+      </div>
+
+      <div id="result-banner" class="result-banner" style="margin-bottom:12px;"></div>
+
+      <div class="word-pair-row" style="margin-bottom:16px;">
+        <div class="wpbox wpbox-a">
+          <div class="wpbox-lbl">🟢 Innocents</div>
+          <div class="wpbox-word" id="res-word-a"></div>
+        </div>
+        <div class="wpbox wpbox-b">
+          <div class="wpbox-lbl">🔴 Imposteur</div>
+          <div class="wpbox-word" id="res-word-b"></div>
+        </div>
+      </div>
+
+      <div class="section-label">🏆 Classement général</div>
+      <div id="score-list"></div>
+
+      <div style="flex:1; min-height:16px;"></div>
+
+      <button class="btn btn-gold mt8 mb8" id="btn-next-round">🔄 Jouer la manche suivante</button>
+      <button class="btn btn-secondary mb12" id="btn-restart" style="font-size:0.88rem;">🏠 Nouvelle partie</button>
+    </div>
+  </div>
+
+</div><!-- #app -->
+
+<!-- ══════════════════════════════════════
+     MODAL
+══════════════════════════════════════ -->
+<div id="modal" class="overlay" style="display:none;" onclick="handleOverlayClick(event)">
+  <div class="modal-box">
+    <div class="modal-ico" id="modal-ico">⚠️</div>
+    <div class="modal-ttl" id="modal-ttl">Titre</div>
+    <div class="modal-txt" id="modal-txt">Message</div>
+    <div class="modal-btns">
+      <button class="btn btn-secondary btn-sm" id="modal-cancel">Annuler</button>
+      <button class="btn btn-danger btn-sm"    id="modal-confirm">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SPECTACULAR REVEAL
+══════════════════════════════════════ -->
+<div id="reveal-spectacular" class="reveal-spectacular" style="display:none;">
+  <div style="position:relative;display:flex;align-items:center;justify-content:center;margin-bottom:4px;">
+    <div class="reveal-ring"></div>
+    <div class="reveal-ring"></div>
+    <div class="reveal-ring"></div>
+    <div id="rev-face" class="reveal-face" style="position:relative;z-index:2;">😱</div>
+  </div>
+  <div class="reveal-headline">L'Imposteur est démasqué !</div>
+  <div class="reveal-impostor-name" id="rev-name">—</div>
+  <div class="reveal-subtitle" id="rev-sub">—</div>
+  <div class="reveal-words-mini" id="rev-words"></div>
+  <button class="btn btn-success reveal-btn" id="rev-continue">✨ Voir les scores</button>
+</div>
+
+<!-- ══════════════════════════════════════
+     SURVIVE SCREEN
+══════════════════════════════════════ -->
+<div id="survive-screen" class="survive-screen" style="display:none;">
+  <div id="sur-face" class="survive-face">😈</div>
+  <div class="survive-headline">L'Imposteur<br>s'en est sorti !</div>
+  <div class="reveal-subtitle mt8" id="sur-sub" style="animation: slideUp 0.6s cubic-bezier(0.34,1.4,0.64,1) 0.4s both;">—</div>
+  <div class="reveal-words-mini mt8" id="sur-words" style="animation: slideUp 0.6s cubic-bezier(0.34,1.4,0.64,1) 0.55s both;"></div>
+  <button class="btn btn-gold reveal-btn" id="sur-continue" style="animation: slideUp 0.6s cubic-bezier(0.34,1.4,0.64,1) 0.7s both;">💀 Voir les scores</button>
+</div>
+
+<script>
+// ╔══════════════════════════════════════════════╗
+//  L'IMPOSTEUR — Pass & Play · full version
+// ╚══════════════════════════════════════════════╝
+
+// ── AVATARS (random pick on click) ──
+
+const AVATARS = [
+  '🐱','👧','👦','🐶','👩','👨','🦊','👱‍♀️','👱','🐻','🧒','🧑','🦁','👩‍🦰','👨‍🦰','🐯','👩‍🦱','👨‍🦱','🐼','🧔',
+  '🦸','🧙','🧝','🧜','🦝','🐸','🐺','🦄','🐙','🦋','🐨','🐵','🦖','🤖','👾','🎭','🦅','🐬','🐰','🐹',
+  '🐭','🐷','🐮','🐗','🐒','🦍','🦧','🐕','🐩','🐈','🐅','🐆','🦓','🦌','🦏','🦛','🐘','🦣','🐪','🦒',
+  '🦘','🦥','🦦','🦨','🦡','🦇','🦔','🐍','🐢','🦎','🐊','🐋','🦈','🦭','🐟','🐠','🐡','🦆','🦉','🦚',
+  '🦜','🦢','🦩','👽','👻','👹','👺','🤡','💩','💀','🎃','🧛','🧟','🧞','🧚','👼','🐉','🐲','👶','👵',
+  '👴','🧓','👮','🕵️','💂','🥷','👷','🤴','👸','👳','👲',
+
+  // === AJOUTS MASSIFS (animaux + personnages + objets marrants) ===
+  '🐴','🦄','🐎','🦙','🦫','🐻‍❄️','🐿️','🦔','🦇','🦣','🦭','🦧','🐂','🐃','🐖','🐏','🐑','🐐','🦃','🐓',
+  '🐔','🐣','🐤','🐥','🐦','🐧','🕊️','🦤','🦩','🐸','🪼','🦑','🦀','🦞','🦐','🦪','🐌','🐛','🐜','🐝',
+  '🪲','🐞','🪳','🕷️','🦂','🪰','🪱','🦟','🦕','🐳','🐬','🦈','🦭','🐙','🦋','🦎','🐍','🦕','🦖','🪼',
+  '🧔‍♀️','👨‍🦳','👩‍🦳','👨‍🦲','👩‍🦲','🧑‍🦰','🧑‍🦱','🧑‍🦳','🧑‍🦲','🦸‍♀️','🦹','🦹‍♀️','🧚‍♂️','🧚‍♀️',
+  '🧜‍♂️','🧜‍♀️','🧝‍♂️','🧝‍♀️','🧙‍♂️','🧙‍♀️','🧛‍♂️','🧛‍♀️','🧟‍♂️','🧟‍♀️','🧞‍♂️','🧞‍♀️','🧌','👾',
+  '👹','👺','🤡','💀','☠️','🎃','🧸','🪄','🔮','🧿','🦹‍♂️','🦸‍♂️','🦸‍♀️','👼','🧑‍🚀','👨‍🚀','👩‍🚀',
+  '🧑‍🔬','👨‍🔬','👩‍🔬','🧑‍💻','👨‍💻','👩‍💻','🧑‍🎨','👨‍🎨','👩‍🎨','🧑‍🍳','👨‍🍳','👩‍🍳','🧑‍🌾','👨‍🌾',
+  '👩‍🌾','👮‍♂️','👮‍♀️','🕵️‍♂️','🕵️‍♀️','💂‍♂️','💂‍♀️','🥷🏻','👷‍♂️','👷‍♀️','🤴','👸','👳‍♂️','👳‍♀️','🧕',
+  '🤵','👰','🫅','🧙‍♂️','🧙‍♀️','🧌','🧑‍🔧','👨‍🔧','👩‍🔧','🧑‍🏭','👨‍🏭','👩‍🏭','🧑‍🏫','👨‍🏫','👩‍🏫',
+  '🧑‍⚖️','👨‍⚖️','👩‍⚖️','🧑‍💼','👨‍💼','👩‍💼','🧑‍🎤','👨‍🎤','👩‍🎤','🧑‍🎭','👨‍🎭','👩‍🎭','🧑‍🚒','👨‍🚒',
+  '👩‍🚒','👑','👒','🎩','🪖','⛑️','🧢','🧳','🐾','🦴','🐚','🍄','🛸','🌋','🪐'
+];
+
+let playerAvatarIdx = []; // stores index into AVATARS per player
+
+// ── WORD DATABASE ──
+const wordPairs = [
+  ["Pomme","Poire"],["Fraise","Framboise"],["Citron","Orange"],["Banane","Kiwi"],
+  ["Pastèque","Melon"],["Abricot","Pêche"],["Raisin","Cerise"],["Mangue","Ananas"],
+  ["Tomate","Poivron"],["Courgette","Aubergine"],["Brocoli","Chou-fleur"],["Betterave","Radis"],
+  ["Ail","Oignon"],["Carotte","Panais"],["Épinard","Blette"],["Poireau","Asperge"],
+  ["Artichaut","Endive"],["Navet","Rutabaga"],["Lychee","Ramboutan"],["Papaye","Goyave"],
+  ["Grenade","Figue"],["Clémentine","Mandarine"],["Pamplemousse","Yuzu"],["Prune","Mirabelle"],
+  ["Myrtille","Mûre"],
+  ["Pizza","Burger"],["Croissant","Pain au chocolat"],["Crêpe","Gaufre"],["Lasagne","Moussaka"],
+  ["Sushi","Maki"],["Tacos","Burrito"],["Paella","Risotto"],["Fondue","Raclette"],
+  ["Hot dog","Sandwich"],["Soupe","Velouté"],["Tartare","Carpaccio"],["Camembert","Brie"],
+  ["Baguette","Ficelle"],["Tarte","Gâteau"],["Macaron","Éclair"],["Yaourt","Fromage blanc"],
+  ["Omelette","Œuf dur"],["Ramen","Coquillettes"],["Curry","Tajine"],["Choucroute","Cassoulet"],
+  ["Gratin","Flan"],["Quiche","Pizza"],["Crumble","Clafoutis"],["Brownie","Fondant"],
+  ["Madeleine","Financier"],
+  ["Café","Thé"],["Bière","Vin"],["Champagne","Prosecco"],["Whisky","Rhum"],["Vodka","Gin"],
+  ["Mojito","Caïpirinha"],["Espresso","Cappuccino"],["Smoothie","Milkshake"],
+  ["Lait","Jus d'orange"],["Limonade","Soda"],["Kombucha","Kéfir"],["Cidre","Poiré"],
+  ["Sangria","Punch"],["Absinthe","Pastis"],["Tequila","Vodka"],["Amaretto","Baileys"],
+  ["Thé matcha","Coca cola"],["Eau gazeuse","Eau plate"],["Café latte","Thé vert"],
+  ["Chocolat chaud","Lait chaud"],
+  ["Chocolat","Caramel"],["Popcorn","Chips"],["Miel","Confiture"],["Noisette","Amande"],
+  ["Noix de coco","Noix de cajou"],["Cannelle","Cardamome"],["Basilic","Origan"],
+  ["Piment","Poivre"],["Beurre","Margarine"],["Ketchup","Mayonnaise"],["Glace","Sorbet"],
+  ["Réglisse","Anis"],["Vanille","Fève de tonka"],["Sésame","Pavot"],["Curry","Curcuma"],
+  ["Coriandre","Persil"],["Romarin","Thym"],["Safran","Sumac"],["Muscade","Clou de girofle"],
+  ["Wasabi","Raifort"],
+  ["Chien","Chat"],["Lapin","Lièvre"],["Cochon d'Inde","Hamster"],["Perroquet","Cacatoès"],
+  ["Tortue","Iguane"],["Poisson rouge","Betta"],["Canari","Pinson"],["Furet","Belette"],
+  ["Chinchilla","Gerbille"],["Mouton","Chèvre"],["Poule","Caille"],["Canard","Oie"],
+  ["Cheval","Âne"],["Cochon","Sanglier"],["Vache","Bison"],
+  ["Lion","Tigre"],["Loup","Renard"],["Éléphant","Rhinocéros"],["Dauphin","Orque"],
+  ["Requin","Raie"],["Aigle","Faucon"],["Corbeau","Merle"],["Zèbre","Girafe"],
+  ["Gorille","Chimpanzé"],["Crocodile","Alligator"],["Serpent","Lézard"],["Araignée","Scorpion"],
+  ["Abeille","Guêpe"],["Papillon","Libellule"],["Ours","Panda"],
+  ["Koala","Wombat"],["Kangourou","Wallaby"],["Flamant rose","Héron"],["Hibou","Chouette"],
+  ["Pieuvre","Calmar"],["Baleine","Cachalot"],["Phoque","Otarie"],["Puma","Jaguar"],
+  ["Lama","Alpaga"],["Autruche","Émeu"],["Cerf","Élan"],["Hérisson","Porc-épic"],
+  ["Football","Rugby"],["Tennis","Badminton"],["Natation","Plongée"],["Ski","Snowboard"],
+  ["Boxe","Karaté"],["Cyclisme","Triathlon"],["Basketball","Handball"],["Volleyball","Beach-volley"],
+  ["Golf","Pétanque"],["Judo","Lutte"],["Patinage","Hockey sur glace"],
+  ["Escalade","Alpinisme"],["Surf","Wakeboard"],["Équitation","Polo"],
+  ["Baseball","Cricket"],["Ping-pong","Squash"],["Yoga","Pilates"],
+  ["Skateboard","Roller"],["Parachutisme","Base jump"],["Curling","Bobsleigh"],
+  ["Aviron","Kayak"],["Planche à voile","Kitesurf"],
+  ["Océan","Rivière"],["Forêt","Jungle"],["Volcan","Geyser"],["Désert","Steppe"],
+  ["Montagne","Colline"],["Île","Archipel"],["Lac","Étang"],["Grotte","Canyon"],
+  ["Glacier","Banquise"],["Arc-en-ciel","Aurore boréale"],
+  ["Prairie","Savane"],["Toundra","Taïga"],["Récif","Atoll"],["Falaise","Dune"],
+  ["Cascade","Rapides"],["Plaine","Plateau"],["Cratère","Caldeira"],
+  ["Sable","Neige"],["Printemps","Été"],["Automne","Hiver"],["Pluie","Grêle"],
+  ["Tempête","Ouragan"],["Tornade","Typhon"],["Brume","Brouillard"],
+  ["Givre","Verglas"],["Orage","Averse"],["Canicule","Sécheresse"],
+  ["Voiture","Moto"],["Avion","Hélicoptère"],["Train","Tram"],["Bus","Car"],
+  ["Bateau","Ferry"],["Sous-marin","Bathyscaphe"],["Vélo","Trottinette"],
+  ["Camion","Fourgon"],["Tracteur","Bulldozer"],["Montgolfière","Dirigeable"],
+  ["Fusée","Navette spatiale"],["Caravane","Camping-car"],
+  ["Gondole","Barque"],["Hydravion","Planeur"],["Funiculaire","Téléphérique"],
+  ["Cinéma","Théâtre"],["Comédie","Satire"],["Thriller","Film noir"],
+  ["Science-fiction","Dystopie"],["Animation","Stop motion"],["Documentaire","Reportage"],
+  ["Série","Mini-série"],["Oscars","Césars"],["Cannes","Venise"],
+  ["Netflix","Disney+"],["Remake","Reboot"],["Préquel","Spin-off"],
+  ["Acteur","Doubleur"],["Réalisateur","Producteur"],["Trailer","Teaser"],
+  ["Piano","Guitare"],["Violon","Violoncelle"],["Trompette","Trombone"],
+  ["Flûte","Clarinette"],["Batterie","Percussions"],["Harpe","Luth"],
+  ["Saxophone","Hautbois"],["Accordéon","Bandonéon"],["Rock","Metal"],
+  ["Jazz","Blues"],["Reggae","Ska"],["Hip-hop","Rap"],
+  ["Opéra","Comédie musicale"],["Électro","Techno"],["Pop","R&B"],
+  ["Country","Folk"],["Salsa","Bachata"],["Punk","Grunge"],["Soul","Funk"],
+  ["Robot","Android"],["Réalité virtuelle","Réalité augmentée"],
+  ["Satellite","Station spatiale"],["Application","Logiciel"],["Cloud","Serveur"],
+  ["Wifi","Bluetooth"],["USB","HDMI"],["Radar","Sonar"],["Laser","Infrarouge"],
+  ["Microscope","Télescope"],["GPS","Boussole"],["Écran","Projecteur"],
+  ["Console","Arcade"],["Smartphone","Tablette"],["Smartwatch","Bracelet connecté"],
+  ["Intelligence artificielle","Machine learning"],["Chatbot","Assistant vocal"],
+  ["Échecs","Dames"],["Monopoly","Risk"],["Scrabble","Boggle"],["Cluedo","Dixit"],
+  ["UNO","Uno Flip"],["Poker","Blackjack"],["Roulette","Baccara"],
+  ["Sudoku","Mots croisés"],["Pictionary","Taboo"],["Puissance 4","Morpion"],
+  ["Rubik's cube","Casse-tête"],["Minecraft","Pac Man"],["Fortnite","PUBG"],
+  ["Pokémon","Digimon"],["Mario","Sonic"],["Zelda","Princesse Peach"],
+  ["Instagram","TikTok"],["YouTube","Twitch"],["Twitter","Facebook"],
+  ["Spotify","Deezer"],["McDonald's","Burger King"],["Nike","Adidas"],
+  ["Apple","Samsung"],["Marvel","DC Comics"],["Batman","Superman"],
+  ["Spider-Man","Ant-Man"],["Star Wars","Star Trek"],
+  ["Game of Thrones","Le Seigneur des Anneaux"],["James Bond","Mission Impossible"],
+  ["Sherlock Holmes","Hercule Poirot"],["Dracula","Frankenstein"],
+  ["Cendrillon","Blanche-Neige"],["Dumbledore","Gandalf"],
+  ["Elvis Presley","Michael Jackson"],["Beatles","Rolling Stones"],
+  ["Picasso","Dalí"],["Léonard de Vinci","Michel-Ange"],
+  ["Paris","Londres"],["Tokyo","Séoul"],["New York","Los Angeles"],
+  ["Rome","Athènes"],["Barcelone","Madrid"],["Dubaï","Abu Dhabi"],
+  ["Sydney","Melbourne"],["Rio de Janeiro","Buenos Aires"],["Le Caire","Marrakech"],
+  ["Château","Manoir"],["Phare","Tour"],["Cathédrale","Mosquée"],
+  ["Musée","Galerie"],["Stade","Arène"],["Aéroport","Gare"],["Hôtel","Auberge"],
+  ["Pyramide","Sphinx"],["Colisée","Parthénon"],["Muraille de Chine","Angkor Vat"],
+  ["Manteau","Veste"],["Jean","Pantalon"],["Robe","Jupe"],["Chemise","T-shirt"],
+  ["Pull","Sweat"],["Chaussures","Bottes"],["Chapeau","Casquette"],
+  ["Écharpe","Foulard"],["Gants","Moufles"],["Lunettes","Lunettes de soleil"],
+  ["Bikini","Maillot de bain"],["Costume","Smoking"],["Kimono","Yukata"],
+  ["Lampe","Bougie"],["Miroir","Vitre"],["Coussin","Oreiller"],["Verre","Tasse"],
+  ["Assiette","Bol"],["Fourchette","Cuillère"],["Couteau","Ciseaux"],
+  ["Crayon","Stylo"],["Cahier","Carnet"],["Parapluie","Imperméable"],
+  ["Montre","Réveil"],["Clé","Cadenas"],["Brosse à dents","Brosse à cheveux"],
+  ["Aspirateur","Balai"],["Réfrigérateur","Congélateur"],["Micro-ondes","Four"],
+  ["Casserole","Poêle"],["Livre","Magazine"],["Table","Bureau"],["Chaise","Fauteuil"],
+  ["Atome","Molécule"],["Gravité","Magnétisme"],["ADN","ARN"],
+  ["Cellule","Tissu"],["Bactérie","Virus"],["Big Bang","Trou noir"],
+  ["Supernova","Nébuleuse"],["Comète","Astéroïde"],["Électron","Positron"],
+  ["Lune","Soleil"],["Mars","Jupiter"],["Saturne","Uranus"],["Mercure","Vénus"],
+  ["Astronaute","Cosmonaute"],["Météorite","Météore"],["Galaxie","Constellation"],
+  ["Étoile","Planète"],["Eclipse solaire","Eclipse lunaire"],["Voie lactée","Andromède"],
+  ["Pharaon","Sultan"],["Gladiateur","Centurion"],["Viking","Mongol"],
+  ["Chevalier","Samouraï"],["Napoléon","César"],["Cléopâtre","Néfertiti"],
+  ["Versailles","Buckingham"],["Titanic","Lusitania"],["Stonehenge","Machu Picchu"],
+  ["Médecin","Infirmier"],["Avocat","Juge"],["Professeur","Instituteur"],
+  ["Chef cuisinier","Pâtissier"],["Architecte","Ingénieur"],["Pompier","Policier"],
+  ["Pilote","Astronaute"],["Vétérinaire","Zoologiste"],["Journaliste","Photographe"],
+  ["Écrivain","Poète"],["Plombier","Électricien"],["Boulanger","Boucher"],
+  ["Pharmacien","Dentiste"],["Psychologue","Psychiatre"],["Banquier","Comptable"],
+  ["Mathématiques","Physique"],["Histoire","Géographie"],["Français","Littérature"],
+  ["Biologie","Chimie"],["Philosophie","Psychologie"],["Examen","Contrôle"],
+  ["Diplôme","Certificat"],["Université","Grande école"],["Bibliothèque","Médiathèque"],
+  ["Calculatrice","Abaque"],["Thèse","Mémoire"],
+  ["Aquarelle","Gouache"],["Sculpture","Poterie"],["Dessin","Croquis"],
+  ["Toile","Papier"],["Caricature","Portrait"],["Rouge","Orange"],
+  ["Bleu","Violet"],["Turquoise","Cyan"],["Bordeaux","Grenat"],
+  ["Calligraphie","Enluminure"],["Origami","Kirigami"],["Graffiti","Fresque"],
+  ["Coeur","Poumon"],["Cerveau","Moelle épinière"],["Os","Cartilage"],
+  ["Muscle","Tendon"],["Veine","Artère"],["Oeil","Oreille"],["Main","Pied"],
+  ["Vaccin","Médicament"],["Scanner","IRM"],["Stéthoscope","Tensiomètre"],
+  ["Opération","Biopsie"],["Sauna","Hammam"],["Massage","Acupuncture"],
+  ["Fantôme","Vampire"],["Sorcière","Fée"],["Dragon","Licorne"],
+  ["Alien","Extraterrestre"],["Zombie","Momie"],["Yéti","Bigfoot"],
+  ["Sirène","Naïade"],["Elfe","Nain"],["Minotaure","Centaure"],
+  ["Boule de cristal","Tarots"],["Astrologie","Numérologie"],["Hypnose","Sophrologie"],
+  ["Alchimie","Hermétisme"],["Rune","Hiéroglyphe"],["OVNI","Crop circle"],
+  ["Potion magique","Élixir"],["Amulette","Talisman"],["Exorcisme","Possession"],
+  ["Cirque","Fête foraine"],["Magicien","Illusionniste"],["Acrobate","Contorsionniste"],
+  ["Carnaval","Mascarade"],["Labyrinthe","Escape game"],["Marionnette","Ventriloque"],
+  ["Pantomime","Mime"],["Stand-up","One man show"],["Festival","Concert"],
+  ["Cabaret","Music-hall"],
+  ["Timide","Introverti"],["Joyeux","Enthousiaste"],["Mélancolique","Nostalgique"],
+  ["Jalousie","Envie"],["Orgueil","Arrogance"],["Angoisse","Panique"],
+  ["Tendresse","Affection"],["Empathie","Altruisme"],["Curiosité","Créativité"],
+  ["Sérénité","Quiétude"],// 🌌 THÈME : STAR WARS ["Jedi", "Sith"], ["Sabre laser", "Pistolet blaster"], ["Dark Vador", "Kylo Ren"], ["Yoda", "Obi-Wan Kenobi"], ["Faucon Millénium", "Chasseur TIE"], ["Chewbacca", "Ewok"], ["R2-D2", "BB-8"], ["Étoile de la Mort", "X-Wing"], ["Grogu", "Yoda"], ["Tatooine", "Hoth"], // ❄️ THÈME : LE PÔLE NORD & L'HIVER ["Père Noël", "Lutin"], ["Igloo", "Banquise"], ["Ours polaire", "Phoque"], ["Chien de traîneau", "Renne"], ["Aurore boréale", "Ciel étoilé"], ["Flocon de neige", "Glaçon"], ["Bonhomme de neige", "Sculpture de glace"], ["Manteau de fourrure", "Doudoune"], // 🕷️ THÈME : MERCREDI ADDAMS ["Mercredi Addams", "Enid Sinclair"], ["La Chose", "Un fantôme"], ["Poudlard", "Académie Nevermore"], ["Gomez Addams", "Oncle Fétide"], ["Corbeau", "Chauve-souris"], ["Loup-garou", "Vampire"], ["Cimetière", "Crypte"], ["Poison", "Venin"], // 🎤 THÈME : CHANTEURS, RAPPEURS & GROUPES FRANÇAIS ["Orelsan", "Nekfeu"], ["Jul", "Ninho"], ["Booba", "Kaaris"], ["Daft Punk", "Guns and Roses"], ["Bigflo et Oli", "PNL"], ["Angèle", "Louane"], ["Gims", "Soprano"], ["Johnny Hallyday", "Claude François"], ["Vianney", "Kendji Girac"], ["Mylène Farmer", "Céline Dion"] 
+];
+// ── GAME STATE ──
+let players       = [];
+let scores        = {};
+let round         = 1;
+let roleIdx       = 0;
+let impostorIdx   = -1;
+let wordOk        = "";
+let wordBad       = "";
+let wordRevealed  = false;
+let usedPairs     = new Set();
+let pendingVote   = null;
+
+// ── SCREEN NAVIGATION ──
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => {
+    if (s.classList.contains('active')) {
+      s.classList.add('leaving');
+      s.classList.remove('active');
+      setTimeout(() => s.classList.remove('leaving'), 300);
+    }
+  });
+  const next = document.getElementById(id);
+  next.classList.add('active');
+  // Scroll to top of new screen
+  next.scrollTop = 0;
+}
+
+// ── TOAST ──
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── MODAL ──
+let modalConfirmCb = null;
+function showModal(ico, ttl, txt, confirmLabel, confirmClass, cb) {
+  document.getElementById('modal-ico').textContent     = ico;
+  document.getElementById('modal-ttl').textContent     = ttl;
+  document.getElementById('modal-txt').innerHTML       = txt;
+  const btn = document.getElementById('modal-confirm');
+  btn.textContent  = confirmLabel;
+  btn.className    = `btn ${confirmClass} btn-sm`;
+  modalConfirmCb   = cb;
+  document.getElementById('modal').style.display = 'flex';
+}
+function closeModal() {
+  document.getElementById('modal').style.display = 'none';
+  modalConfirmCb = null;
+}
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById('modal')) closeModal();
+}
+document.getElementById('modal-cancel').addEventListener('click', closeModal);
+document.getElementById('modal-confirm').addEventListener('click', () => {
+  if (modalConfirmCb) modalConfirmCb();
+  closeModal();
+});
+
+// ── RANDOM HELPERS ──
+function rnd(n) { return Math.floor(Math.random() * n); }
+function pick(arr) { return arr[rnd(arr.length)]; }
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = rnd(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ── RANDOM AVATAR (pick randomly from AVATARS list) ──
+function randomAvatarIdx() {
+  return rnd(AVATARS.length);
+}
+
+// ── PLAYER COLOR ──
+function colorClass(i) { return `c${i % 12}`; }
+
+// ── BUILD PLAYERS LIST (config screen) ──
+function renderPlayers() {
+  const container = document.getElementById('players-list');
+  container.innerHTML = '';
+  players.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'input-row';
+    row.style.animationDelay = `${i * 0.04}s`;
+    row.innerHTML = `
+      <button class="avi-btn" data-idx="${i}" title="Changer l'icône (aléatoire)">${AVATARS[playerAvatarIdx[i]]}</button>
+      <input class="player-input" type="text" maxlength="18"
+             placeholder="Joueur ${i+1}" value="${p}"
+             data-idx="${i}" autocomplete="off" autocorrect="off" spellcheck="false"/>
+      ${players.length > 3 ? `<button class="btn btn-icon btn-remove" data-idx="${i}" title="Retirer">✕</button>` : ''}
+    `;
+    container.appendChild(row);
+  });
+
+  // Avatar click — random pick
+  container.querySelectorAll('.avi-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = +btn.dataset.idx;
+      // Pick a new random index different from the current one
+      let newIdx;
+      do { newIdx = randomAvatarIdx(); } while (newIdx === playerAvatarIdx[i] && AVATARS.length > 1);
+      playerAvatarIdx[i] = newIdx;
+      btn.textContent = AVATARS[newIdx];
+      btn.style.transform = 'scale(1.3) rotate(20deg)';
+      setTimeout(() => btn.style.transform = '', 300);
+    });
+  });
+
+  // Name input
+  container.querySelectorAll('.player-input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      players[+inp.dataset.idx] = inp.value.replace(/[<>&"']/g,'').trim();
+    });
+  });
+
+  // Remove button
+  container.querySelectorAll('.btn-remove').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = +btn.dataset.idx;
+      players.splice(i, 1);
+      playerAvatarIdx.splice(i, 1);
+      renderPlayers();
+    });
+  });
+}
+
+// Add player
+document.getElementById('btn-add-player').addEventListener('click', () => {
+  if (players.length >= 12) { showToast('Maximum 12 joueurs !'); return; }
+  players.push('');
+  playerAvatarIdx.push(randomAvatarIdx());
+  renderPlayers();
+  setTimeout(() => {
+    const inputs = document.querySelectorAll('.player-input');
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  }, 80);
+});
+
+// Init 3 default players
+function initDefaultPlayers() {
+  players = ['Éloïse', 'Agathe', 'Minouche'];
+  playerAvatarIdx = players.map(() => randomAvatarIdx());
+  renderPlayers();
+}
+
+// ── START GAME ──
+document.getElementById('btn-start').addEventListener('click', () => {
+  const named = players.map((p, i) => p || `Joueur ${i+1}`);
+  if (named.length < 3) { showToast('Il faut au moins 3 joueurs !'); return; }
+  players = named;
+  { scores = {};
+    players.forEach((p,i) => scores[i] = 0);
+  }
+  usedPairs.clear();
+  startRound();
+});
+
+// ── START ROUND ──
+function startRound() {
+  // pick a word pair not yet used
+  let available = wordPairs.filter((_, i) => !usedPairs.has(i));
+  if (available.length === 0) { usedPairs.clear(); available = [...wordPairs]; }
+  const idx = wordPairs.indexOf(pick(available));
+  usedPairs.add(idx);
+  const pair = wordPairs[idx];
+
+  // randomly assign which word is "bad"
+  if (Math.random() < 0.5) { wordOk = pair[0]; wordBad = pair[1]; }
+  else                       { wordOk = pair[1]; wordBad = pair[0]; }
+
+  // pick impostor
+  impostorIdx = rnd(players.length);
+  roleIdx     = 0;
+  wordRevealed = false;
+
+  document.getElementById('roles-badge').textContent  = `Manche ${round}`;
+  document.getElementById('vote-badge').textContent   = `Manche ${round}`;
+  document.getElementById('result-badge').textContent = `Manche ${round}`;
+
+  renderStepDots();
+  showRoleFor(0);
+  goTo('scr-roles');
+}
+
+// ── STEP DOTS ──
+function renderStepDots() {
+  const c = document.getElementById('step-dots');
+  c.innerHTML = '';
+  players.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'step-dot' + (i === 0 ? ' active' : '');
+    c.appendChild(d);
+  });
+}
+function updateStepDots(cur) {
+  document.querySelectorAll('#step-dots .step-dot').forEach((d, i) => {
+    d.className = 'step-dot' + (i < cur ? ' done' : i === cur ? ' active' : '');
+  });
+}
+
+// ── SHOW ROLE FOR PLAYER ──
+function showRoleFor(i) {
+  wordRevealed = false;
+  roleIdx = i;
+  updateStepDots(i);
+
+  // Avatar
+  const avi = document.getElementById('cur-avi');
+  avi.className = `big-avi ${colorClass(i)}`;
+  avi.textContent = AVATARS[playerAvatarIdx[i]];
+
+  document.getElementById('cur-name').textContent = players[i];
+
+  // Word area — show lock
+  document.getElementById('word-area').innerHTML = `
+    <div class="word-cover" id="word-cover-tap">
+      <div class="lock">🔒</div>
+      <div class="hint">Appuie pour voir ton mot secret</div>
+    </div>
+  `;
+  document.getElementById('word-cover-tap').addEventListener('click', revealWord);
+
+  const btn = document.getElementById('btn-word-action');
+  btn.textContent = '🔍 Voir mon mot secret';
+  btn.className   = 'btn btn-primary mb12';
+  btn.onclick     = revealWord;
+  // scroll to top
+  document.getElementById('scr-roles').scrollTop = 0;
+}
+
+function revealWord() {
+  if (wordRevealed) {
+    nextPlayer();
+    return;
+  }
+  wordRevealed = true;
+  const i = roleIdx;
+  const isImpostor = (i === impostorIdx);
+  const w = isImpostor ? wordBad : wordOk;
+
+  document.getElementById('word-area').innerHTML = `
+    <div class="word-shown ${isImpostor ? 'role-bad' : 'role-ok'}">
+      <div class="word-label">${isImpostor ? '🔴 MOT À DEVINER 🟢' : '🔴 MOT À DEVINER 🟢'}</div>
+      <div class="word-text">${w}</div>
+      <div class="role-pill" style="${isImpostor
+        ? 'background:rgba(16,185,129,0.22);color:#6ee7b7;border:1px solid rgba(16,185,129,0.4);'
+        : 'background:rgba(16,185,129,0.22);color:#6ee7b7;border:1px solid rgba(16,185,129,0.4);'}">
+        ${isImpostor ? 'Tu n\’as pas l’air net... <br>Es-tu l\'imposteur ???' : 'Tu n\’as pas l’air net... <br>Es-tu l\'imposteur ???'}
+      </div>
+    </div>
+  `;
+
+  const btn = document.getElementById('btn-word-action');
+  const isLast = (i === players.length - 1);
+  if (isLast) {
+    btn.textContent = '🗳️ Lancer le débat & vote';
+    btn.className   = 'btn btn-success mb12';
+  } else {
+    btn.textContent = `➡️ Passer au suivant`;
+    btn.className   = 'btn btn-primary mb12';
+  }
+  btn.onclick = nextPlayer;
+  // scroll to top
+  document.getElementById('scr-roles').scrollTop = 0;
+}
+
+function nextPlayer() {
+  if (roleIdx < players.length - 1) {
+    showRoleFor(roleIdx + 1);
+  } else {
+    renderVoteScreen();
+    goTo('scr-vote');
+  }
+}
+
+// ── VOTE SCREEN ──
+function renderVoteScreen() {
+  const list = document.getElementById('vote-list');
+  list.innerHTML = '';
+  players.forEach((p, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'vote-btn';
+    btn.innerHTML = `
+      <div class="sm-avi ${colorClass(i)}">${AVATARS[playerAvatarIdx[i]]}</div>
+      <span class="vname">${p}</span>
+      <span class="vote-arrow">▶</span>
+    `;
+    btn.addEventListener('click', () => confirmVote(i));
+    list.appendChild(btn);
+  });
+}
+
+function confirmVote(i) {
+  pendingVote = i;
+  showModal(
+    AVATARS[playerAvatarIdx[i]],
+    'Confirmer le vote',
+    `Vous accusez <span class="hi-name">${players[i]}</span> d'être l'imposteur ?`,
+    '🗳️ Oui, voter !',
+    'btn-danger',
+    () => resolveVote(i)
+  );
+}
+
+// ── RESOLVE VOTE ──
+function resolveVote(votedIdx) {
+  const impostorCaught = (votedIdx === impostorIdx);
+
+  // Points
+  let pts = {};
+  players.forEach((p,i) => pts[i] = 0);
+
+  if (impostorCaught) {
+    // Innocents each get +3
+    players.forEach((p, i) => {
+      if (i !== impostorIdx) pts[i] += 3;
+    });
+  } else {
+    // Imposteur survived → gets +5
+    pts[impostorIdx] += 5;
+  }
+
+  // Apply
+  players.forEach((p,i) => { scores[i] = (scores[i] || 0) + pts[i]; });
+
+  // Show reveal
+  if (impostorCaught) {
+    showRevealCaught(pts);
+  } else {
+    showRevealSurvived(pts, votedIdx);
+  }
+}
+
+// ── SPECTACULAR REVEAL ──
+function showRevealCaught(pts) {
+  const imp = players[impostorIdx];
+  document.getElementById('rev-face').textContent = AVATARS[playerAvatarIdx[impostorIdx]];
+  document.getElementById('rev-name').textContent = imp;
+  document.getElementById('rev-sub').textContent  =
+    `${imp} avait le mot "${wordBad}" pendant que tout le monde disait "${wordOk}"`;
+  document.getElementById('rev-words').innerHTML = `
+    <div class="rwm rwm-a"><div style="font-size:0.65rem;opacity:0.7;margin-bottom:3px;">INNOCENTS</div>${wordOk}</div>
+    <div class="rwm rwm-b"><div style="font-size:0.65rem;opacity:0.7;margin-bottom:3px;">IMPOSTEUR</div>${wordBad}</div>
+  `;
+  document.getElementById('reveal-spectacular').style.display = 'flex';
+
+  // Star burst
+  spawnStars();
+  launchConfetti();
+
+  document.getElementById('rev-continue').onclick = () => {
+    document.getElementById('reveal-spectacular').style.display = 'none';
+    showResultScreen(true, pts);
+  };
+}
+
+function showRevealSurvived(pts, votedIdx) {
+  const imp = players[impostorIdx];
+  const victim = players[votedIdx];
+  document.getElementById('sur-face').textContent = AVATARS[playerAvatarIdx[impostorIdx]];
+  document.getElementById('sur-sub').textContent  =
+    `${victim} a été éliminé·e à tort ! ${imp} (imposteur) s'échappe avec +5 pts !`;
+  document.getElementById('sur-words').innerHTML = `
+    <div class="rwm rwm-a"><div style="font-size:0.65rem;opacity:0.7;margin-bottom:3px;">INNOCENTS</div>${wordOk}</div>
+    <div class="rwm rwm-b"><div style="font-size:0.65rem;opacity:0.7;margin-bottom:3px;">IMPOSTEUR</div>${wordBad}</div>
+  `;
+  document.getElementById('survive-screen').style.display = 'flex';
+
+  document.getElementById('sur-continue').onclick = () => {
+    document.getElementById('survive-screen').style.display = 'none';
+    showResultScreen(false, pts);
+  };
+}
+
+// ── RESULT SCREEN ──
+function showResultScreen(impostorCaught, pts) {
+  // Banner
+  const banner = document.getElementById('result-banner');
+  if (impostorCaught) {
+    banner.className = 'result-banner win';
+    banner.innerHTML = `
+      <div class="res-title">🎉 L'imposteur a été démasqué !</div>
+      <div class="res-sub">Les innocents remportent la manche.<br>Chaque innocent gagne <strong>+3 points</strong>.</div>
+      <div class="res-pts-note" style="background:rgba(16,185,129,0.15);color:#6ee7b7;border:1px solid rgba(16,185,129,0.3);">
+        🏆 Imposteur : <strong>${players[impostorIdx]}</strong>
+      </div>
+    `;
+  } else {
+    banner.className = 'result-banner lose';
+    banner.innerHTML = `
+      <div class="res-title">😈 L'imposteur s'en est sorti !</div>
+      <div class="res-sub">L'imposteur remporte la manche.<br><strong>${players[impostorIdx]}</strong> gagne <strong>+5 points</strong>.</div>
+      <div class="res-pts-note" style="background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.3);">
+        😈 Imposteur : <strong>${players[impostorIdx]}</strong>
+      </div>
+    `;
+  }
+
+  document.getElementById('res-word-a').textContent = wordOk;
+  document.getElementById('res-word-b').textContent = wordBad;
+
+  // Score list (sorted)
+  const sorted = players.map((_,i) => i).sort((a, b) => scores[b] - scores[a]);
+  const list = document.getElementById('score-list');
+  list.innerHTML = '';
+  sorted.forEach((o, rank) => { const p = players[o];
+    const delta = pts[o] || 0;
+    const isImp = (o === impostorIdx);
+    const rankClass = rank === 0 ? 'r1' : rank === 1 ? 'r2' : rank === 2 ? 'r3' : '';
+    const rankEmoji = rank === 0 ? '🥇' : rank === 1 ? '🥈' : rank === 2 ? '🥉' : `${rank+1}.`;
+    const playerOrigIdx = o;
+    const deltaHtml = delta > 0
+      ? `<span class="delta dpos">+${delta}</span>`
+      : delta < 0
+      ? `<span class="delta dneg">${delta}</span>`
+      : `<span class="delta dzero">±0</span>`;
+
+    const row = document.createElement('div');
+    row.className = `score-row ${rankClass}`;
+    row.style.animationDelay = `${rank * 0.06}s`;
+    row.innerHTML = `
+      <div class="rank-lbl">${rankEmoji}</div>
+      <div class="sm-avi ${colorClass(playerOrigIdx)}">${AVATARS[playerAvatarIdx[playerOrigIdx]]}</div>
+      <div class="score-name">
+        ${p}
+        ${isImp ? '<span class="impostor-tag">😈 imposteur</span>' : ''}
+        ${deltaHtml}
+      </div>
+      <div class="score-pts">${scores[o]}</div>
+    `;
+    list.appendChild(row);
+  });
+
+  goTo('scr-result');
+  // Scroll result screen to top
+  setTimeout(() => { document.getElementById('scr-result').scrollTop = 0; }, 50);
+}
+
+// ── NEXT ROUND / RESTART ──
+document.getElementById('btn-next-round').addEventListener('click', () => {
+  round++;
+  startRound();
+});
+
+document.getElementById('btn-restart').addEventListener('click', () => {
+  showModal(
+    '🏠', 'Nouvelle partie',
+    'Voulez-vous vraiment recommencer ? Les scores seront remis à zéro.',
+    '🔄 Recommencer',
+    'btn-danger',
+    () => {
+      round  = 1;
+      scores = {};
+      usedPairs.clear();
+      players.forEach((p,i) => scores[i] = 0);
+      initDefaultPlayers();
+      goTo('scr-config');
+    }
+  );
+});
+
+// ── CONFETTI ──
+function launchConfetti() {
+  const canvas = document.getElementById('canvas-confetti');
+  const ctx    = canvas.getContext('2d');
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const colors = ['#7c3aed','#06b6d4','#ec4899','#f59e0b','#10b981','#f472b6','#fbbf24'];
+  const pieces = Array.from({length: 110}, () => ({
+    x: Math.random() * canvas.width,
+    y: -20 - Math.random() * 200,
+    r: 4 + Math.random() * 7,
+    c: colors[rnd(colors.length)],
+    vx: (Math.random() - 0.5) * 3.5,
+    vy: 2.5 + Math.random() * 4,
+    spin: Math.random() * 0.2 - 0.1,
+    angle: Math.random() * Math.PI * 2,
+    shape: Math.random() < 0.5 ? 'rect' : 'circle'
+  }));
+
+  let frame;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle);
+      ctx.fillStyle = p.c;
+      if (p.shape === 'rect') {
+        ctx.fillRect(-p.r, -p.r/2, p.r*2, p.r);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      p.x += p.vx; p.y += p.vy; p.angle += p.spin;
+    });
+    if (pieces.some(p => p.y < canvas.height + 30)) {
+      frame = requestAnimationFrame(draw);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+  cancelAnimationFrame(frame);
+  draw();
+  setTimeout(() => { cancelAnimationFrame(frame); ctx.clearRect(0, 0, canvas.width, canvas.height); }, 4500);
+}
+
+function spawnStars() {
+  const stars = ['⭐','✨','🌟','💫','🎉','🎊'];
+  for (let i = 0; i < 12; i++) {
+    setTimeout(() => {
+      const s = document.createElement('div');
+      s.className = 'star-sprinkle';
+      s.textContent = pick(stars);
+      s.style.left   = `${10 + rnd(80)}vw`;
+      s.style.top    = `${20 + rnd(60)}vh`;
+      s.style.animationDelay = `${rnd(600)}ms`;
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 2200);
+    }, i * 90);
+  }
+}
+
+history.pushState(0,'');
+addEventListener('popstate',()=>{history.pushState(0,'');showToast('Retour bloqué pendant la partie');});
+addEventListener('beforeunload',e=>e.preventDefault());
+// ── BOOT ──
+initDefaultPlayers();
+</script>
+</body>
+</html>
