@@ -34,6 +34,7 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); });
   }
   function gone(id) { if (conns[id]) { delete conns[id]; delete seen[id]; deliver(engine.drop(id)); } }
+  let warned = false;
   function serve(code, tries = 0) {
     peer?.destroy();
     peer = new Peer(PREFIX + code);
@@ -45,8 +46,26 @@
       });
       c.on('close', () => gone(c.peer));
     });
-    peer.on('disconnected', () => peer.destroyed || peer.reconnect());
-    peer.on('error', e => { if (e.type === 'unavailable-id' && tries < 10) setTimeout(() => serve(code, tries + 1), 3000); else note('Connexion : ' + e.type); });
+    let retry = null;
+    const mine = peer;
+    // Nouvel essai espacé (5 s, puis de plus en plus, 30 s au maximum), un seul à la fois.
+    const later = () => {
+      if (retry || mine !== peer) return;
+      retry = setTimeout(() => {
+        retry = null;
+        if (mine !== peer) return;
+        if (mine.destroyed) serve(code, tries + 1);
+        else if (mine.disconnected) mine.reconnect();
+      }, Math.min(30000, 5000 * (tries + 1)));
+      tries++;
+    };
+    mine.on('open', () => { if (warned) note('Connexion rétablie'); warned = false; tries = 0; });
+    mine.on('disconnected', later);
+    mine.on('error', e => {
+      if (!warned) note('Service de connexion injoignable (' + e.type + '). Vérifiez Internet, nouvel essai automatique…');
+      warned = true;
+      later();
+    });
   }
   // Côté invité : une liaison vers l’organisateur.
   let opening;

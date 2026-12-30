@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 let token = localStorage.getItem('imp'), S = null, show = false, events, deadline = 0, offline = false;
 const toast = m => { $('toast').textContent = m; $('toast').className = 'toast show'; setTimeout(() => $('toast').className = 'toast', 2500); };
 const btn = (label, act, cls = 'primary', data = '') => `<button class="btn btn-${cls}" data-a="${act}" data-v="${data}">${label}</button>`;
-const logo = '<img class="logo-img" src="logo.png" alt="SouriGolade"><small style="display:block;text-align:center">version 19</small>';
+const logo = '<img class="logo-img" src="logo.png" alt="SouriGolade"><small style="display:block;text-align:center">version 20</small>';
 const select = (key, label, opts) => `<label>${label}<select data-set="${key}">${opts.map(([v, t]) => `<option value='${JSON.stringify(v)}' ${S.settings[key] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
 const secs = [[0, 'Sans limite'], [30, '30 s'], [60, '1 min'], [120, '2 min']];
 
