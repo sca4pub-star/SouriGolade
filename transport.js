@@ -6,6 +6,13 @@
   let engine, peer, link, source, reqId = 0;
   const store = (k, v) => v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v);
   const note = m => window.toast && toast(m);
+  const scanned = (location.hash || '').slice(1);
+  if (/^\d{6}$/.test(scanned) && store('sg-code') && store('sg-code') !== scanned)
+    ['imp', 'sg-code', 'sg-host', 'sg-save'].forEach(k => localStorage.removeItem(k));
+  const remember = code => { store('sg-code', code); window.history?.replaceState(null, '', location.pathname + '#' + code); };
+  const why = type => ({ 'peer-unavailable': 'Partie introuvable. L’organisateur doit garder SouriGolade ouvert à l’écran.',
+    timeout: 'La liaison entre les deux téléphones est bloquée. Mettez-les sur le même Wi-Fi, sans VPN.',
+    'browser-incompatible': 'Ce navigateur ne convient pas. Ouvrez l’adresse dans Chrome ou Safari.' }[type] || 'Service de connexion injoignable (' + type + ').');
   window.qrSrc = code => { const q = qrcode(0, 'M'); q.addData(base + '#' + code); q.make(); return q.createDataURL(5, 8); };
 
   function deliver(r) {
@@ -67,6 +74,9 @@
       later();
     });
   }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && engine && peer?.disconnected && !peer.destroyed) peer.reconnect();
+  });
   // Côté invité : une liaison vers l’organisateur.
   let opening;
   function dial(code) {
@@ -74,8 +84,8 @@
     return opening ||= new Promise((ok, ko) => {
       peer?.destroy();
       peer = new Peer();
-      const fail = () => { clearTimeout(timer); ko(new Error('injoignable')); };
-      const timer = setTimeout(fail, 12000);
+      const fail = e => { clearTimeout(timer); ko(new Error(why(e?.type || 'timeout'))); };
+      const timer = setTimeout(() => fail(), 20000);
       peer.on('error', fail);
       peer.on('open', () => {
         const c = peer.connect(PREFIX + code, { reliable: true });
@@ -94,18 +104,21 @@
     if (body.type === 'create') {
       await loadEngine();
       const res = deliver(engine.api(body, token, LOCAL, true));
-      if (res.token) { store('sg-host', res.token); store('sg-code', res.code); serve(res.code); }
+      if (res.token) { store('sg-host', res.token); remember(res.code); serve(res.code); }
       return res;
     }
     if (engine && token === store('sg-host') && body.type !== 'join') return deliver(engine.api(body, token, LOCAL, true));
     const c = await dial(body.type === 'join' ? body.code : store('sg-code'));
     const res = await new Promise((ok, ko) => { const id = ++reqId; waiting[id] = ok; c.send({ t: 'api', id, body, token }); setTimeout(() => ko(new Error('délai')), 10000); });
-    if (body.type === 'join' && res.token) store('sg-code', body.code);
+    if (body.type === 'join' && res.token) remember(body.code);
     return res;
   }
   window.fetch = async (url, opts) => {
     if (url !== '/api') return nativeFetch(url, opts);
-    const res = await call(JSON.parse(opts.body), opts.headers['X-Token']);
+    const body = JSON.parse(opts.body);
+    let res;
+    try { res = await call(body, opts.headers['X-Token']); }
+    catch (e) { res = { error: e.message }; if (body.type === 'join') window.alert?.(e.message); }
     return { json: async () => res };
   };
   window.EventSource = class {
