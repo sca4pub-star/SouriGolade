@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagnostic SouriGolade</title>
+<style>body{font:15px sans-serif;margin:16px}button,input{font:inherit;padding:12px;margin:4px 0;width:100%;box-sizing:border-box}#log{white-space:pre-wrap;word-break:break-word;background:#f2f2f2;padding:10px;font-size:13px}#code{font-size:40px;text-align:center}</style></head>
+<body><h2>Diagnostic</h2><button id="host">1. Sur le premier téléphone : je suis l’organisateur</button><div id="code"></div>
+<input id="input" inputmode="numeric" maxlength="4" placeholder="Code affiché sur le premier téléphone"><button id="join">2. Sur le second téléphone : rejoindre</button>
+<button id="copy">Copier le journal</button><div id="log"></div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $ = id => document.getElementById(id), start = Date.now(), PRE = 'sg-diag-';
+const log = m => $('log').textContent += ((Date.now() - start) / 1000).toFixed(1) + 's  ' + m + '\n';
+log(navigator.userAgent);
+log(window.Peer ? 'OK bibliothèque chargée' : 'ÉCHEC bibliothèque non chargée (bloqueur ?)');
+// Quelles routes ce téléphone peut-il proposer ? host = réseau local, srflx = Internet, relay = relais
+async function routes(config) {
+  const pc = new RTCPeerConnection(config), found = {};
+  pc.onicecandidate = e => { if (e.candidate) { const t = e.candidate.type || e.candidate.candidate.split(' typ ')[1]?.split(' ')[0]; found[t] = (found[t] || 0) + 1; } };
+  pc.onicecandidateerror = e => log('serveur de route en erreur : ' + e.url + ' (' + e.errorCode + ')');
+  pc.createDataChannel('t');
+  await pc.setLocalDescription(await pc.createOffer());
+  setTimeout(() => { log('ROUTES : ' + (JSON.stringify(found) === '{}' ? 'aucune' : JSON.stringify(found))); log(found.relay ? 'OK relais disponible' : 'ATTENTION aucun relais disponible'); pc.close(); }, 8000);
+}
+function watch(c) {
+  const wait = setInterval(() => {
+    const pc = c.peerConnection; if (!pc) return;
+    clearInterval(wait);
+    log('liaison : ' + pc.iceConnectionState);
+    pc.addEventListener('iceconnectionstatechange', () => log('liaison : ' + pc.iceConnectionState));
+  }, 100);
+  c.on('open', () => { log('✅ SUCCÈS : les téléphones sont reliés'); c.send('bonjour'); });
+  c.on('data', () => log('✅ message reçu de l’autre téléphone'));
+  c.on('close', () => log('liaison fermée'));
+  c.on('error', e => log('ÉCHEC liaison : ' + e.type + ' ' + e.message));
+}
+function open(id, then) {
+  const peer = id ? new Peer(id) : new Peer();
+  routes(peer.options.config);
+  peer.on('open', () => { log('OK service de mise en relation joint'); then(peer); });
+  peer.on('error', e => log('ÉCHEC service : ' + e.type + ' ' + e.message));
+  peer.on('disconnected', () => log('service déconnecté'));
+  setTimeout(() => peer.open || log('ÉCHEC service non joint après 10 s'), 10000);
+}
+$('host').onclick = () => { const code = String(1000 + Math.floor(Math.random() * 9000)); open(PRE + code, p => { $('code').textContent = code; log('en attente du second téléphone'); p.on('connection', c => { log('demande reçue'); watch(c); }); }); };
+$('join').onclick = () => open(null, p => { log('demande envoyée'); watch(p.connect(PRE + $('input').value.trim(), { reliable: true })); setTimeout(() => log('fin du test'), 25000); });
+$('copy').onclick = () => navigator.clipboard.writeText($('log').textContent).then(() => $('copy').textContent = 'Copié ✓');
+document.addEventListener('visibilitychange', () => log(document.hidden ? 'page masquée' : 'page de retour'));
+</script></body></html>
