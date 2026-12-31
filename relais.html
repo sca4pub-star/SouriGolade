@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test de messagerie</title>
+<style>body{font:16px sans-serif;margin:16px}button,input{font:inherit;padding:12px;margin:4px 0;width:100%;box-sizing:border-box}#code{font-size:40px;text-align:center}#log{white-space:pre-wrap;background:#f2f2f2;padding:10px;font-size:14px}</style></head>
+<body><h2>Test de messagerie</h2><button id="host">1. Premier téléphone : organisateur</button><div id="code"></div>
+<input id="input" inputmode="numeric" maxlength="6" placeholder="Code du premier téléphone"><button id="join">2. Second téléphone : rejoindre</button><div id="log"></div>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const $ = id => document.getElementById(id), log = m => $('log').textContent += m + '\n';
+log(window.mqtt ? 'Bibliothèque chargée' : '❌ Bibliothèque non chargée');
+function run(isHost, code) {
+  const root = 'sourigolade-test/' + code + '/';
+  const client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', { connectTimeout: 10000 });
+  client.on('connect', () => {
+    log('✅ Service joint');
+    client.subscribe(root + (isHost ? 'vers-hote' : 'vers-invite'), () => {
+      if (isHost) { $('code').textContent = code; log('En attente du second téléphone'); }
+      else { client.publish(root + 'vers-hote', 'bonjour'); log('Message envoyé'); setTimeout(() => log('Fin du test'), 10000); }
+    });
+  });
+  client.on('message', () => {
+    log('✅ SUCCÈS : message reçu');
+    if (isHost) client.publish(root + 'vers-invite', 'réponse');
+  });
+  client.on('error', e => log('❌ Erreur : ' + e.message));
+  client.on('close', () => log('Connexion fermée'));
+}
+$('host').onclick = () => run(true, String(100000 + Math.floor(Math.random() * 900000)));
+$('join').onclick = () => run(false, $('input').value.trim());
+</script></body></html>
